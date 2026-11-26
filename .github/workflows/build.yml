@@ -1,0 +1,110 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# Builds the Lucent style plugin for every platform and packages the FreeCAD addon.
+#
+# The plugin is compiled against conda-forge's Qt (the Qt bundled with FreeCAD's
+# official packages), at the OLDEST Qt 6 version supported: a Qt plugin loads into the
+# same or a newer Qt 6 minor version, never an older one.
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+env:
+  QT_VERSION: "6.5.3"
+
+jobs:
+  plugin:
+    name: plugin (${{ matrix.tag }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            tag: linux-x86_64
+          - os: windows-latest
+            tag: win32-AMD64
+          - os: macos-15-intel
+            tag: darwin-x86_64
+          - os: macos-latest
+            tag: darwin-arm64
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash -el {0}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Qt and build tools (conda-forge)
+        uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-name: lucent
+          create-args: >-
+            qt6-main=${{ env.QT_VERSION }}
+            cmake
+            ninja
+            python=3.11
+            ${{ runner.os != 'Windows' && 'cxx-compiler' || '' }}
+          cache-environment: true
+
+      - name: MSVC
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Configure
+        run: |
+          if [ "$RUNNER_OS" = "Windows" ]; then PREFIX="$CONDA_PREFIX/Library"; else PREFIX="$CONDA_PREFIX"; fi
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$PREFIX"
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Smoke test (load the plugin through QStyleFactory and render the gallery)
+        run: |
+          export QT_QPA_PLATFORM=offscreen
+          export QT_PLUGIN_PATH="$PWD/build/plugins"
+          GALLERY=build/tools/gallery/lucent_gallery
+          [ -f "$GALLERY.exe" ] && GALLERY="$GALLERY.exe"
+          "$GALLERY" --factory --appearance dark --shot gallery-${{ matrix.tag }}.png
+          test -s gallery-${{ matrix.tag }}.png
+
+      - name: Stage addon
+        run: python tools/stage_addon.py --build build --out dist --tag ${{ matrix.tag }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plugin-${{ matrix.tag }}
+          path: dist/LucentUI/plugins/${{ matrix.tag }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshot-${{ matrix.tag }}
+          path: gallery-${{ matrix.tag }}.png
+
+  package:
+    needs: plugin
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: plugin-*
+          path: plugins
+      - name: Assemble addon with all platforms
+        run: |
+          mkdir -p dist
+          cp -r addon/LucentUI dist/LucentUI
+          rm -rf dist/LucentUI/.cache
+          mkdir -p dist/LucentUI/plugins
+          for d in plugins/plugin-*; do
+            tag="${d#plugins/plugin-}"
+            mkdir -p "dist/LucentUI/plugins/$tag"
+            cp -r "$d"/. "dist/LucentUI/plugins/$tag/"
+          done
+          find dist/LucentUI/plugins -type f | sort
+          (cd dist && zip -qr ../LucentUI.zip LucentUI)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LucentUI-addon
+          path: LucentUI.zip
