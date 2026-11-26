@@ -23,6 +23,7 @@ Appearance string  ``auto`` (follow the OS), ``light`` or ``dark``
 Accent     string  ``#RRGGBB``, ``system`` (OS accent) or empty (blue)
 UseFont    bool    use the bundled Inter font (default: True, not on macOS)
 Icons      bool    use the Lucent icon theme (default: True)
+DarkView   bool    dark grey 3D view background with the dark appearance (default: True)
 ========== ======= ==================================================
 
 Icons use FreeCAD's external icon theme (``Preferences/Bitmaps/ExternalTheme``),
@@ -40,6 +41,15 @@ import FreeCAD as App
 
 PARAM_PATH = "User parameter:BaseApp/Preferences/Mod/LucentUI"
 ICON_THEME_PATH = "User parameter:BaseApp/Preferences/Bitmaps/ExternalTheme"
+VIEW_PATH = "User parameter:BaseApp/Preferences/View"
+
+# 3D view background used with the dark appearance (packed 0xRRGGBBAA, FreeCAD's format):
+# a soft vertical gradient in the same grey family as the dark interface.
+DARK_VIEW_BACKGROUND = {
+    "Boolean": {"Gradient": True, "RadialGradient": False, "Simple": False, "UseBackgroundColorMid": False},
+    "Unsigned Long": {"BackgroundColor": 0x2A2A2CFF, "BackgroundColor2": 0x343436FF,
+                      "BackgroundColor3": 0x222224FF},
+}
 MAINWINDOW_PATH = "User parameter:BaseApp/Preferences/MainWindow"
 STYLE_KEY = "Lucent"
 MIN_QT = (6, 4)
@@ -146,6 +156,10 @@ def _restore_freecad_params():
         mw.SetString("StyleSheet", prev["StyleSheet"])
     if mw.GetString("OverlayActiveStyleSheet") == _overlay_qss():
         mw.SetString("OverlayActiveStyleSheet", prev.get("OverlayActiveStyleSheet", ""))
+    try:
+        _restore_view_background()
+    except Exception as exc:
+        _warn("3D view background not restored: {}".format(exc))
     _state["active"] = False
     _log("restored FreeCAD theme parameters")
 
@@ -180,10 +194,15 @@ def _start():
 
     _apply_settings_to_app()
     _load_fonts()
+    dark = resolve_dark()
     try:
-        _apply_icons(resolve_dark())
+        _apply_icons(dark)
     except Exception as exc:
         _warn("icons not applied: {}".format(exc))
+    try:
+        _apply_view_background(dark)
+    except Exception as exc:
+        _warn("3D view background not applied: {}".format(exc))
 
     mw = App.ParamGet(MAINWINDOW_PATH)
     current_style = mw.GetString("QtStyle")
@@ -335,6 +354,66 @@ def _restore_icon_params():
     _log("restored icon theme parameters")
 
 
+# --- 3D view background ----------------------------------------------------------------------
+
+def _view_values(group):
+    """Current values of the background keys: {type: {name: value}} (missing keys absent)."""
+    wanted = {name for values in DARK_VIEW_BACKGROUND.values() for name in values}
+    out = {"Boolean": {}, "Unsigned Long": {}}
+    for kind, name, value in group.GetContents() or []:
+        if name in wanted and kind in out:
+            out[kind][name] = value
+    return out
+
+
+def _set_view_values(group, values, remove_missing=False):
+    # Colours first, then the mode, so FreeCAD redraws once with the final colours.
+    for name, value in values.get("Unsigned Long", {}).items():
+        group.SetUnsigned(name, int(value))
+    for name, value in values.get("Boolean", {}).items():
+        group.SetBool(name, bool(value))
+    if remove_missing:
+        for kind, remover in (("Unsigned Long", group.RemUnsigned), ("Boolean", group.RemBool)):
+            for name in DARK_VIEW_BACKGROUND[kind]:
+                if name not in values.get(kind, {}):
+                    remover(name)
+
+
+def _view_is_ours(group):
+    cur = _view_values(group)
+    return all(cur[k].get(n) == v for k, vals in DARK_VIEW_BACKGROUND.items() for n, v in vals.items())
+
+
+def _apply_view_background(dark):
+    group = App.ParamGet(VIEW_PATH)
+    if dark and params().GetBool("DarkView", True):
+        if not params().GetBool("ViewBackupDone", False):
+            import json
+            params().SetString("PrevViewBackground", json.dumps(_view_values(group)))
+            params().SetBool("ViewBackupDone", True)
+        if not _view_is_ours(group):
+            _set_view_values(group, DARK_VIEW_BACKGROUND)
+    else:
+        _restore_view_background()
+
+
+def _restore_view_background():
+    if not params().GetBool("ViewBackupDone", False):
+        return
+    import json
+
+    group = App.ParamGet(VIEW_PATH)
+    # If the user picked another background meanwhile, keep theirs.
+    if _view_is_ours(group):
+        try:
+            prev = json.loads(params().GetString("PrevViewBackground", "{}"))
+        except ValueError:
+            prev = {}
+        _set_view_values(group, prev, remove_missing=True)
+    params().SetBool("ViewBackupDone", False)
+    _log("restored 3D view background")
+
+
 # --- small public API, usable from FreeCAD's Python console -----------------------------
 
 def set_appearance(mode):
@@ -358,6 +437,12 @@ def set_icons(on):
     _apply_icons(resolve_dark())
 
 
+def set_dark_view(on):
+    """Dark grey 3D view background with the dark appearance (True) or keep yours (False)."""
+    params().SetBool("DarkView", bool(on))
+    _apply_view_background(resolve_dark())
+
+
 def disable():
     """Turn the mod off now and on future starts (icons: at the next start)."""
     params().SetBool("Enabled", False)
@@ -377,7 +462,12 @@ def _refresh():
     _apply_settings_to_app()
     QtCore, _, _ = _qt()
     QtCore.QTimer.singleShot(250, _fix_mdi_background)
+    dark = resolve_dark()
     try:
-        _apply_icons(resolve_dark())  # icons follow at the next start
+        _apply_icons(dark)  # toolbar/menu icons now, the rest at the next start
     except Exception as exc:
         _warn("icons not updated: {}".format(exc))
+    try:
+        _apply_view_background(dark)
+    except Exception as exc:
+        _warn("3D view background not updated: {}".format(exc))

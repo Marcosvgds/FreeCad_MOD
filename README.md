@@ -7,7 +7,7 @@ documentos e o comportamento do FreeCAD ficam como estão.
 
 | Claro | Escuro |
 |---|---|
-| ![](docs/screenshots/freecad-light.png) | ![](docs/screenshots/freecad-dark.png) |
+| ![](docs/screenshots/freecad-light.png) | ![](docs/screenshots/freecad-dark-view.png) |
 | ![](docs/screenshots/gallery-light.png) | ![](docs/screenshots/gallery-dark.png) |
 
 ## Como funciona
@@ -22,6 +22,11 @@ instalada no diretório de dados do usuário (`<UserAppData>/Mod/LucentUI`) com:
 | `addon/LucentUI/icons/` + `lucent_icons.py` | Tema de ícones duotone (veja "Ícones"). |
 | `addon/LucentUI/overlay.qss` | Deixa transparentes os painéis que o FreeCAD sobrepõe à vista 3D. |
 | `addon/LucentUI/fonts/` | Fonte Inter (licença OFL), usada no Windows e no Linux. No macOS fica a fonte do sistema. |
+
+No tema escuro, o fundo da vista 3D passa a ser um gradiente cinza-escuro (de `#343436`
+a `#222224`). O fundo escolhido pelo usuário volta ao trocar para o claro, ao desativar
+o mod ou ao fechar o FreeCAD. Se o usuário mudar o fundo nas preferências enquanto o
+escuro está ativo, a escolha dele é mantida.
 
 Se o plugin não puder ser carregado (Qt incompatível, binário ausente), o FreeCAD
 abre normalmente com o tema de sempre.
@@ -76,12 +81,13 @@ No console Python do FreeCAD:
 import lucent_ui
 lucent_ui.set_appearance("dark")    # "auto" (segue o sistema), "light", "dark"
 lucent_ui.set_accent("#FF9500")     # cor de destaque; "system" = cor do sistema; "" = azul
+lucent_ui.set_dark_view(False)      # no tema escuro, manter o seu fundo da vista 3D
 lucent_ui.disable()                 # desliga (vale também para as próximas aberturas)
 lucent_ui.enable()
 ```
 
 Ficam guardadas em `User parameter:BaseApp/Preferences/Mod/LucentUI`
-(`Enabled`, `Appearance`, `Accent`, `UseFont`, `Icons`). As variáveis de ambiente
+(`Enabled`, `Appearance`, `Accent`, `UseFont`, `Icons`, `DarkView`). As variáveis de ambiente
 `LUCENT_APPEARANCE`, `LUCENT_ACCENT`, `LUCENT_NO_ANIMATIONS=1` e
 `LUCENT_TRANSLUCENT_POPUPS=0|1` têm prioridade.
 
