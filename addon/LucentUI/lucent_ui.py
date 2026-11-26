@@ -22,7 +22,14 @@ Enabled    bool    turn the mod on/off (default: True)
 Appearance string  ``auto`` (follow the OS), ``light`` or ``dark``
 Accent     string  ``#RRGGBB``, ``system`` (OS accent) or empty (blue)
 UseFont    bool    use the bundled Inter font (default: True, not on macOS)
+Icons      bool    use the Lucent icon theme (default: True)
 ========== ======= ==================================================
+
+Icons use FreeCAD's external icon theme (``Preferences/Bitmaps/ExternalTheme``),
+which FreeCAD reads at start-up: the first activation, and later changes of
+appearance or accent colour, show up in the icons after a restart. The coloured
+icons are generated into ``.cache`` inside this folder, so deleting the folder also
+switches the icon theme off (FreeCAD ignores a theme path that does not exist).
 """
 
 import os
@@ -32,12 +39,13 @@ import sys
 import FreeCAD as App
 
 PARAM_PATH = "User parameter:BaseApp/Preferences/Mod/LucentUI"
+ICON_THEME_PATH = "User parameter:BaseApp/Preferences/Bitmaps/ExternalTheme"
 MAINWINDOW_PATH = "User parameter:BaseApp/Preferences/MainWindow"
 STYLE_KEY = "Lucent"
 MIN_QT = (6, 4)
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
-_state = {"active": False, "prev": None}
+_state = {"active": False, "prev": None, "startup_icons": None}
 
 
 def _log(msg):
@@ -123,6 +131,10 @@ def _fix_mdi_background():
         _log("mdi background: {}".format(exc))
 
 
+def _overlay_qss():
+    return os.path.join(_HERE, "overlay.qss").replace("\\", "/")
+
+
 def _restore_freecad_params():
     prev = _state.get("prev")
     if not prev:
@@ -132,6 +144,8 @@ def _restore_freecad_params():
         mw.SetString("QtStyle", prev["QtStyle"])
     if mw.GetString("StyleSheet") == "":
         mw.SetString("StyleSheet", prev["StyleSheet"])
+    if mw.GetString("OverlayActiveStyleSheet") == _overlay_qss():
+        mw.SetString("OverlayActiveStyleSheet", prev.get("OverlayActiveStyleSheet", ""))
     _state["active"] = False
     _log("restored FreeCAD theme parameters")
 
@@ -166,10 +180,17 @@ def _start():
 
     _apply_settings_to_app()
     _load_fonts()
+    try:
+        _apply_icons(resolve_dark())
+    except Exception as exc:
+        _warn("icons not applied: {}".format(exc))
 
     mw = App.ParamGet(MAINWINDOW_PATH)
     current_style = mw.GetString("QtStyle")
     current_sheet = mw.GetString("StyleSheet")
+    current_overlay = mw.GetString("OverlayActiveStyleSheet")
+    if current_overlay == _overlay_qss():
+        current_overlay = params().GetString("PrevOverlayStyleSheet", "")
     leftover = current_style == STYLE_KEY
     if leftover:
         # Left over from a session that did not exit cleanly (crash / kill after FreeCAD
@@ -179,21 +200,139 @@ def _start():
         current_style = params().GetString("PrevQtStyle", "")
         current_sheet = params().GetString("PrevStyleSheet", current_sheet)
         mw.SetString("QtStyle", "")
-    _state["prev"] = {"QtStyle": current_style, "StyleSheet": current_sheet}
+    _state["prev"] = {"QtStyle": current_style, "StyleSheet": current_sheet,
+                      "OverlayActiveStyleSheet": current_overlay}
     params().SetString("PrevQtStyle", current_style)
     params().SetString("PrevStyleSheet", current_sheet)
+    params().SetString("PrevOverlayStyleSheet", current_overlay)
 
     # FreeCAD reacts to these parameters itself: QtStyle -> QStyleFactory::create,
     # StyleSheet -> reload (delayed by ~100 ms).
     mw.SetString("StyleSheet", "")
+    mw.SetString("OverlayActiveStyleSheet", _overlay_qss())
     mw.SetString("QtStyle", STYLE_KEY)
     _state["active"] = True
 
     app = QtWidgets.QApplication.instance()
     app.aboutToQuit.connect(_restore_freecad_params)
+    try:
+        app.styleHints().colorSchemeChanged.connect(lambda *_: _refresh())
+    except AttributeError:  # Qt < 6.5
+        pass
     for delay in (300, 1500):
         QtCore.QTimer.singleShot(delay, _fix_mdi_background)
     _log("active (Qt {}, plugin dirs: {})".format(QtCore.qVersion(), ", ".join(dirs)))
+
+
+# --- icons ---------------------------------------------------------------------------------
+
+def resolve_dark():
+    """Appearance used for the icons (same rules as the style)."""
+    mode = (os.environ.get("LUCENT_APPEARANCE") or params().GetString("Appearance", "auto")).lower()
+    if mode in ("dark", "light"):
+        return mode == "dark"
+    QtCore, QtGui, QtWidgets = _qt()
+    try:
+        scheme = QtGui.QGuiApplication.styleHints().colorScheme()
+        if scheme == QtCore.Qt.ColorScheme.Dark:
+            return True
+        if scheme == QtCore.Qt.ColorScheme.Light:
+            return False
+    except AttributeError:  # Qt < 6.5
+        pass
+    return QtWidgets.QApplication.instance().palette().window().color().lightnessF() < 0.45
+
+
+def _cache_root():
+    root = os.path.join(_HERE, ".cache")
+    try:
+        os.makedirs(root, exist_ok=True)
+        probe = os.path.join(root, ".write-test")
+        open(probe, "w").close()
+        os.remove(probe)
+        return root
+    except OSError:
+        root = os.path.join(App.getUserAppDataDir(), "LucentUI-cache")
+        os.makedirs(root, exist_ok=True)
+        return root
+
+
+def _apply_icons(dark):
+    import lucent_icons
+
+    group = App.ParamGet(ICON_THEME_PATH)
+    if not params().GetBool("Icons", True):
+        _restore_icon_params()
+        return
+    src = lucent_icons.template_dir(_HERE)
+    if not os.path.isdir(src):
+        return
+    accent = params().GetString("Accent", "")
+    if _state["startup_icons"] is None:
+        # The theme FreeCAD loaded at start-up; it keeps reading it until restart.
+        _state["startup_icons"] = group.GetString("Path", "") if group.GetBool("Enabled", False) else ""
+    path = lucent_icons.build_theme(src, _cache_root(), dark, accent if accent.startswith("#") else None,
+                                    keep=(_state["startup_icons"],))
+    _state["icons"] = path
+
+    if not params().GetBool("IconBackupDone", False):
+        params().SetBool("PrevIconEnabled", group.GetBool("Enabled", False))
+        params().SetBool("PrevIconPreferExternal", group.GetBool("PreferExternal", True))
+        params().SetString("PrevIconPath", group.GetString("Path", ""))
+        params().SetBool("IconBackupDone", True)
+
+    changed = not group.GetBool("Enabled", False) or os.path.normpath(group.GetString("Path", "")) != os.path.normpath(path)
+    group.SetBool("Enabled", True)
+    group.SetBool("PreferExternal", True)
+    group.SetString("Path", path)
+    if changed and os.path.normpath(_state["startup_icons"] or "") != os.path.normpath(path):
+        if _state["active"]:
+            # Live change: toolbar and menu icons can be swapped now; icons in the tree
+            # and other places follow at the next start.
+            _refresh_command_icons(path)
+        else:
+            App.Console.PrintMessage("Lucent UI: icon theme updated, restart FreeCAD to see the new icons.\n")
+    _log("icon theme: {}".format(path))
+
+
+def _refresh_command_icons(theme_dir):
+    """Re-applies icons of all FreeCAD commands (toolbars, menus) from ``theme_dir``."""
+    import FreeCADGui as Gui
+
+    _, QtGui, _ = _qt()
+    count = 0
+    for name in Gui.Command.listAll():
+        try:
+            cmd = Gui.Command.get(name)
+            pixmap = cmd.getInfo().get("pixmap") or ""
+        except Exception:
+            continue
+        base = os.path.splitext(os.path.basename(pixmap))[0]
+        if not base:
+            continue
+        svg = os.path.join(theme_dir, base + ".svg")
+        if not os.path.isfile(svg):
+            continue
+        icon = QtGui.QIcon(svg)
+        try:
+            actions = cmd.getAction()
+        except Exception:
+            actions = []
+        for action in actions or []:
+            action.setIcon(icon)
+            count += 1
+    _log("refreshed {} command icons".format(count))
+
+
+def _restore_icon_params():
+    if not params().GetBool("IconBackupDone", False):
+        return
+    group = App.ParamGet(ICON_THEME_PATH)
+    group.SetBool("Enabled", params().GetBool("PrevIconEnabled", False))
+    group.SetBool("PreferExternal", params().GetBool("PrevIconPreferExternal", True))
+    group.SetString("Path", params().GetString("PrevIconPath", ""))
+    params().SetBool("IconBackupDone", False)
+    _log("restored icon theme parameters")
 
 
 # --- small public API, usable from FreeCAD's Python console -----------------------------
@@ -213,10 +352,17 @@ def set_accent(color):
     _refresh()
 
 
+def set_icons(on):
+    """Use (True) or not (False) the Lucent icons; applies at the next start."""
+    params().SetBool("Icons", bool(on))
+    _apply_icons(resolve_dark())
+
+
 def disable():
-    """Turn the mod off now and on future starts."""
+    """Turn the mod off now and on future starts (icons: at the next start)."""
     params().SetBool("Enabled", False)
     _restore_freecad_params()
+    _restore_icon_params()
 
 
 def enable():
@@ -231,3 +377,7 @@ def _refresh():
     _apply_settings_to_app()
     QtCore, _, _ = _qt()
     QtCore.QTimer.singleShot(250, _fix_mdi_background)
+    try:
+        _apply_icons(resolve_dark())  # icons follow at the next start
+    except Exception as exc:
+        _warn("icons not updated: {}".format(exc))

@@ -1,0 +1,295 @@
+{
+  "_comment": "FreeCAD icon name -> [Phosphor duotone icon, role]. Roles: n = neutral (label colour + soft grey layer), a = accent layer, r/g/o = red/green/orange status colour.",
+  "document-new": [
+    "file-plus",
+    "a"
+  ],
+  "document-open": [
+    "folder-open",
+    "n"
+  ],
+  "document-save": [
+    "floppy-disk",
+    "n"
+  ],
+  "document-save-as": [
+    "floppy-disk-back",
+    "n"
+  ],
+  "document-print": [
+    "printer",
+    "n"
+  ],
+  "document-package": [
+    "package",
+    "n"
+  ],
+  "document-python": [
+    "file-py",
+    "n"
+  ],
+  "TextDocument": [
+    "file-text",
+    "n"
+  ],
+  "edit-undo": [
+    "arrow-u-up-left",
+    "n"
+  ],
+  "edit-redo": [
+    "arrow-u-up-right",
+    "n"
+  ],
+  "edit-copy": [
+    "copy",
+    "n"
+  ],
+  "edit-cut": [
+    "scissors",
+    "n"
+  ],
+  "edit-paste": [
+    "clipboard-text",
+    "n"
+  ],
+  "edit-delete": [
+    "trash",
+    "r"
+  ],
+  "delete": [
+    "trash",
+    "r"
+  ],
+  "edit-edit": [
+    "pencil-simple",
+    "n"
+  ],
+  "edit-select-all": [
+    "selection-all",
+    "n"
+  ],
+  "edit-cleartext": [
+    "backspace",
+    "n"
+  ],
+  "edit_OK": [
+    "check-circle",
+    "g"
+  ],
+  "edit_Cancel": [
+    "x-circle",
+    "r"
+  ],
+  "button_valid": [
+    "check-circle",
+    "g"
+  ],
+  "button_invalid": [
+    "prohibit",
+    "r"
+  ],
+  "forbidden": [
+    "minus-circle",
+    "r"
+  ],
+  "process-stop": [
+    "stop-circle",
+    "r"
+  ],
+  "application-exit": [
+    "sign-out",
+    "n"
+  ],
+  "folder": [
+    "folder",
+    "n"
+  ],
+  "help-browser": [
+    "question",
+    "a"
+  ],
+  "info": [
+    "info",
+    "a"
+  ],
+  "Warning": [
+    "warning",
+    "o"
+  ],
+  "list-add": [
+    "plus-circle",
+    "a"
+  ],
+  "list-remove": [
+    "minus-circle",
+    "n"
+  ],
+  "view-refresh": [
+    "arrows-clockwise",
+    "n"
+  ],
+  "zoom-in": [
+    "magnifying-glass-plus",
+    "n"
+  ],
+  "zoom-out": [
+    "magnifying-glass-minus",
+    "n"
+  ],
+  "zoom-fit-best": [
+    "corners-out",
+    "n"
+  ],
+  "view-fullscreen": [
+    "arrows-out-simple",
+    "n"
+  ],
+  "window-new": [
+    "app-window",
+    "n"
+  ],
+  "Std_Windows": [
+    "browsers",
+    "n"
+  ],
+  "utilities-terminal": [
+    "terminal-window",
+    "n"
+  ],
+  "preferences-general": [
+    "gear-six",
+    "n"
+  ],
+  "preferences-display": [
+    "monitor",
+    "n"
+  ],
+  "internet-web-browser": [
+    "globe",
+    "n"
+  ],
+  "image-open": [
+    "image",
+    "n"
+  ],
+  "user": [
+    "user",
+    "n"
+  ],
+  "mouse_pointer": [
+    "cursor",
+    "n"
+  ],
+  "accessories-calculator": [
+    "calculator",
+    "n"
+  ],
+  "accessories-text-editor": [
+    "note-pencil",
+    "n"
+  ],
+  "media-playback-start": [
+    "play",
+    "g"
+  ],
+  "media-playback-stop": [
+    "stop",
+    "r"
+  ],
+  "media-record": [
+    "record",
+    "r"
+  ],
+  "media-playback-step": [
+    "skip-forward",
+    "n"
+  ],
+  "media-playback-step-back": [
+    "skip-back",
+    "n"
+  ],
+  "debug-start": [
+    "play",
+    "g"
+  ],
+  "debug-stop": [
+    "stop",
+    "r"
+  ],
+  "Std_ViewScreenShot": [
+    "camera",
+    "n"
+  ],
+  "Std_ViewHome": [
+    "house",
+    "n"
+  ],
+  "Std_DlgParameter": [
+    "sliders-horizontal",
+    "n"
+  ],
+  "Std_RecentFiles": [
+    "clock-counter-clockwise",
+    "n"
+  ],
+  "Std_Export": [
+    "export",
+    "n"
+  ],
+  "Std_Import": [
+    "download-simple",
+    "n"
+  ],
+  "Std_PrintPdf": [
+    "file-pdf",
+    "r"
+  ],
+  "TreeItemVisible": [
+    "eye",
+    "n"
+  ],
+  "Std_ToggleVisibility": [
+    "eye",
+    "n"
+  ],
+  "TreeItemInvisible": [
+    "eye-slash",
+    "n"
+  ],
+  "bulb": [
+    "lightbulb",
+    "o"
+  ],
+  "colors": [
+    "palette",
+    "a"
+  ],
+  "button_up": [
+    "arrow-up",
+    "n"
+  ],
+  "button_down": [
+    "arrow-down",
+    "n"
+  ],
+  "button_left": [
+    "arrow-left",
+    "n"
+  ],
+  "button_right": [
+    "arrow-right",
+    "n"
+  ],
+  "button_sort": [
+    "arrows-down-up",
+    "n"
+  ],
+  "button_rotate": [
+    "arrow-clockwise",
+    "n"
+  ],
+  "Std_ToggleFreeze": [
+    "snowflake",
+    "a"
+  ]
+}

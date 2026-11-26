@@ -35,7 +35,7 @@ def main():
     if os.path.isdir(dest):
         shutil.rmtree(dest)
     shutil.copytree(os.path.join(ROOT, "addon", "LucentUI"), dest,
-                    ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+                    ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".cache"))
     styles = os.path.join(dest, "plugins", args.tag, "styles")
     os.makedirs(styles)
     for lib in libs:

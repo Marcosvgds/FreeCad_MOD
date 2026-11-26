@@ -19,6 +19,8 @@ instalada no diretório de dados do usuário (`<UserAppData>/Mod/LucentUI`) com:
 |---|---|
 | `style/` (C++/Qt6) | Plugin de estilo Qt (`QStyle`), chamado `Lucent`. Desenha todos os controles: materiais de vidro, cápsulas, cores semânticas, animações. Usa o estilo Fusion do Qt como base para o que não desenha. |
 | `addon/LucentUI/lucent_ui.py` | Carregador. Registra o caminho do plugin no Qt, faz o FreeCAD usar o estilo (parâmetro `MainWindow/QtStyle`) e desliga o stylesheet do tema enquanto o mod está ativo. **Ao sair, devolve os parâmetros originais do usuário.** |
+| `addon/LucentUI/icons/` + `lucent_icons.py` | Tema de ícones duotone (veja "Ícones"). |
+| `addon/LucentUI/overlay.qss` | Deixa transparentes os painéis que o FreeCAD sobrepõe à vista 3D. |
 | `addon/LucentUI/fonts/` | Fonte Inter (licença OFL), usada no Windows e no Linux. No macOS fica a fonte do sistema. |
 
 Se o plugin não puder ser carregado (Qt incompatível, binário ausente), o FreeCAD
@@ -79,7 +81,7 @@ lucent_ui.enable()
 ```
 
 Ficam guardadas em `User parameter:BaseApp/Preferences/Mod/LucentUI`
-(`Enabled`, `Appearance`, `Accent`, `UseFont`). As variáveis de ambiente
+(`Enabled`, `Appearance`, `Accent`, `UseFont`, `Icons`). As variáveis de ambiente
 `LUCENT_APPEARANCE`, `LUCENT_ACCENT`, `LUCENT_NO_ANIMATIONS=1` e
 `LUCENT_TRANSLUCENT_POPUPS=0|1` têm prioridade.
 
@@ -89,7 +91,8 @@ Ficam guardadas em `User parameter:BaseApp/Preferences/Mod/LucentUI`
       spin boxes, checkboxes, sliders, barras de rolagem, árvore, cabeçalhos,
       group boxes, progresso, tooltips), claro e escuro, animações de hover e
       clique, troca de tema ao vivo.
-- [ ] Ícones (veja abaixo).
+- [x] Ícones duotone: núcleo, PartDesign, Part e Sketcher (veja abaixo).
+- [ ] Ícones dos demais workbenches; ajustes manuais de ícones convertidos.
 - [ ] Barra de título nativa por sistema: macOS (barra transparente e vidro do
       sistema), Windows 11 (Mica/Acrylic e cantos arredondados do DWM), Linux
       (blur no KDE e alternativa sólida nos demais).
@@ -101,17 +104,56 @@ Ficam guardadas em `User parameter:BaseApp/Preferences/Mod/LucentUI`
 
 ### Ícones
 
-O FreeCAD procura ícones por nome numa pasta externa
-(`Preferences/Bitmaps/ExternalTheme`: `Enabled`, `Path`, `PreferExternal`).
-Basta um SVG com o mesmo nome do original (`Std_New.svg`, `PartDesign_Pad.svg`
-etc.), sem alterar a instalação. São cerca de 1.700 ícones no total (Gui ≈ 280,
-Sketcher ≈ 290, TechDraw ≈ 190, BIM ≈ 170 …), então o trabalho precisa ser feito
-por etapas.
+![](docs/screenshots/icons-light.png)
+![](docs/screenshots/icons-dark.png)
+
+Estilo **duotone**: contorno na cor do texto e preenchimento translúcido. A cor de
+destaque marca o que a ferramenta cria (no FreeCAD, o amarelo). Vermelho e verde
+seguem o vermelho e o verde do sistema Apple. Os sólidos existentes recebem um
+preenchimento neutro. Na primeira versão foram convertidos **708 ícones**: núcleo
+(Gui), PartDesign, Part e Sketcher.
+
+| Origem | Quantidade | Como |
+|---|---|---|
+| Ícones do próprio FreeCAD | 635 | `tools/icons/duotone.py` mantém a geometria original e troca a pintura: achata gradientes, remove brilhos e sombras, padroniza os traços e mapeia as cores para a paleta (inclusive "linha normal" → cor do texto e "linha de construção" → destaque, no Sketcher). |
+| Comandos genéricos (abrir, salvar, desfazer, copiar…) | 73 | Ícones Phosphor duotone (MIT), mapeados em `tools/icons/generic_map.json`. |
+
+Os ícones são **modelos** com cores-sentinela. Ao abrir, o carregador gera uma cópia
+colorida para a aparência e a cor de destaque atuais (`addon/LucentUI/.cache/`) e
+aponta para ela o tema de ícones externo do FreeCAD
+(`Preferences/Bitmaps/ExternalTheme`), sem alterar a instalação. Apagar a pasta do
+mod desliga o tema, porque o FreeCAD ignora um caminho que não existe.
+
+Limitações:
+- O FreeCAD lê o tema de ícones ao abrir. **Na primeira ativação é preciso reiniciar
+  o FreeCAD.**
+- Ao trocar claro/escuro ou a cor de destaque com o FreeCAD aberto, os ícones das
+  barras de ferramentas e dos menus mudam na hora. Os da árvore, do seletor de
+  workbench e dos painéis só mudam ao reiniciar.
+- A conversão é automática. Alguns ícones ainda pedem ajuste manual (por exemplo
+  linhas "tubo" duplas em parte das variantes de construção do Sketcher).
+- Os demais workbenches (TechDraw, BIM, CAM, Draft, FEM, Assembly…) ainda usam os
+  ícones originais.
+
+Para regenerar os modelos (precisa de `lxml` e do pacote npm `@phosphor-icons/core`):
+
+```bash
+python3 tools/icons/build_icons.py --freecad-src ../FreeCAD/src --phosphor node_modules/@phosphor-icons/core/assets/duotone
+```
+
+Para desligar só os ícones, no console Python do FreeCAD:
+
+```python
+lucent_ui.set_icons(False)
+```
 
 ## Licenças
 
 - Código: LGPL-2.1-or-later (arquivo `LICENSE`).
 - Fonte Inter: SIL Open Font License 1.1 (`addon/LucentUI/fonts/OFL.txt`).
+- Ícones derivados dos ícones do FreeCAD: LGPL-2.1-or-later, autores do FreeCAD
+  (os autores constam nos metadados dos arquivos originais).
+- Ícones Phosphor: MIT (`addon/LucentUI/icons/LICENSE-Phosphor.txt`).
 - Nenhum recurso da Apple (SF Pro, SF Symbols, imagens) é incluído. "Apple" e os
   nomes de produtos da Apple são marcas da Apple Inc.; este projeto não tem
   relação com a Apple.
