@@ -5,3 +5,12 @@
 import lucent_ui
 
 lucent_ui.start()
+
+try:
+    import lucent_prefs
+
+    lucent_prefs.register()
+except Exception as exc:  # the preferences page is optional
+    import FreeCAD
+
+    FreeCAD.Console.PrintWarning("LucentUI: preferences page not available: {}\n".format(exc))

@@ -75,7 +75,11 @@ Opções: `--appearance light|dark`, `--factory` (carrega pelo plugin, com
 
 ## Configurações
 
-No console Python do FreeCAD:
+Em **Editar → Preferências → Lucent UI**:
+
+![](docs/screenshots/preferences-light.png)
+
+Ou no console Python do FreeCAD:
 
 ```python
 import lucent_ui
@@ -104,7 +108,7 @@ Ficam guardadas em `User parameter:BaseApp/Preferences/Mod/LucentUI`
       (blur no KDE e alternativa sólida nos demais).
 - [ ] Menus com cantos arredondados e transparência no Windows (hoje usam máscara,
       com borda serrilhada). No X11 também usam máscara.
-- [ ] Página de preferências dentro do FreeCAD.
+- [x] Página de preferências dentro do FreeCAD.
 - [ ] Instaladores: `.exe` (Windows), `.pkg` (macOS), script/AppImage helper (Linux).
 - [ ] Testes em Windows e macOS.
 

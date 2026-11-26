@@ -456,6 +456,11 @@ def enable():
         start()
 
 
+def refresh():
+    """Re-applies the current settings (appearance, accent, icons, 3D view background)."""
+    _refresh()
+
+
 def _refresh():
     # The style watches the "lucent.*" application properties and re-installs itself
     # with the new theme (asynchronously).
