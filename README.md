@@ -39,6 +39,39 @@ mais antigas. Testado: compilado com Qt **6.4.2** e carregado no FreeCAD
 **26.3** (conda-forge, Qt **6.11.3**) no Linux. Windows e macOS ainda **não foram
 testados**.
 
+## Instalar
+
+Um instalador por sistema, sem precisar de administrador. Ele copia o mod para a pasta
+`Mod` de cada diretório de dados do FreeCAD encontrado, inclusive os por versão
+(`v1-1`, `v26-3`…). Abra o FreeCAD pelo menos uma vez antes de instalar, para esses
+diretórios existirem.
+
+| Sistema | Arquivo | Desinstalar |
+|---|---|---|
+| Windows | `LucentUI-<versão>-windows-setup.exe` (NSIS; em `%APPDATA%\FreeCAD`) | "Aplicativos instalados" do Windows, ou `%APPDATA%\FreeCAD\LucentUI-uninstall.exe` |
+| macOS | `LucentUI-<versão>-macos.pkg` (em `~/Library/Application Support/FreeCAD`) | `sh install.sh --uninstall` |
+| Linux | `LucentUI-<versão>-linux-x86_64.run` (também Flatpak, Snap e `~/.FreeCAD`) | `sh LucentUI-…run -- --uninstall` |
+
+Depois de instalar, abra o FreeCAD. Os ícones novos aparecem a partir da segunda
+abertura. Ao desinstalar, o tema do FreeCAD volta na próxima abertura.
+
+Situação dos testes: o instalador Linux foi testado de ponta a ponta (sem dados do
+FreeCAD, instalação, uso e desinstalação). O `.exe` foi gerado e validado como
+executável, mas **não foi executado no Windows**. O `.pkg` é gerado só no CI (precisa
+de macOS) e **não foi testado**. As pastas de dados do FreeCAD no Windows e no macOS
+seguem a documentação e o comportamento do FreeCAD no Linux; confirmar nos testes.
+
+Os instaladores são gerados por `installer/build_installers.sh` a partir do addon montado.
+
+## Compilação automática (GitHub Actions)
+
+`.github/workflows/build.yml` compila o plugin para Linux x86_64, Windows x64 e macOS
+(Intel e Apple Silicon) contra o Qt **6.5.3** do conda-forge, o mesmo Qt dos pacotes
+oficiais do FreeCAD. Por compatibilidade binária, o plugin carrega em FreeCAD com
+Qt 6.5 ou mais novo. Em cada plataforma, um teste de fumaça carrega o plugin pelo
+`QStyleFactory` e renderiza a galeria. Depois, o workflow monta o addon com todos os
+plugins (`LucentUI-addon`) e os três instaladores, todos disponíveis como artefatos.
+
 ## Compilar
 
 Requisitos: CMake ≥ 3.21, compilador C++17, Qt 6 (Core, Gui, Widgets) ≥ 6.4.
@@ -109,7 +142,7 @@ Ficam guardadas em `User parameter:BaseApp/Preferences/Mod/LucentUI`
 - [ ] Menus com cantos arredondados e transparência no Windows (hoje usam máscara,
       com borda serrilhada). No X11 também usam máscara.
 - [x] Página de preferências dentro do FreeCAD.
-- [ ] Instaladores: `.exe` (Windows), `.pkg` (macOS), script/AppImage helper (Linux).
+- [x] Instaladores: `.exe` (Windows), `.pkg` (macOS), `.run` (Linux), gerados no CI.
 - [ ] Testes em Windows e macOS.
 
 ### Ícones

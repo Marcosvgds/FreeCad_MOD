@@ -108,3 +108,29 @@ jobs:
         with:
           name: LucentUI-addon
           path: LucentUI.zip
+      - name: Linux and Windows installers
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq nsis makeself
+          sh installer/build_installers.sh dist/LucentUI installers
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installers-linux-windows
+          path: installers/*
+
+  macos-installer:
+    needs: package
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: LucentUI-addon
+      - name: macOS installer
+        run: |
+          unzip -q LucentUI.zip -d dist
+          sh installer/build_installers.sh dist/LucentUI installers
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-macos
+          path: installers/*.pkg
