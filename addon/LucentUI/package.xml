@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
+<package format="1" xmlns="https://wiki.freecad.org/Package_Metadata">
+  <name>Lucent UI</name>
+  <description>Replaces FreeCAD's widget look with a glass-like interface inspired by Apple's Human Interface Guidelines. Only the user interface is changed.</description>
+  <version>0.1.0</version>
+  <date>2026-11-26</date>
+  <maintainer email="noreply@example.com">Lucent UI authors</maintainer>
+  <license file="LICENSE">LGPL-2.1-or-later</license>
+  <url type="repository" branch="main">https://github.com/marcosvgds/FreeCad_MOD</url>
+  <freecadmin>1.0.0</freecadmin>
+  <content>
+    <other>
+      <name>Lucent UI</name>
+      <subdirectory>./</subdirectory>
+    </other>
+  </content>
+</package>

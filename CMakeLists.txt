@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+cmake_minimum_required(VERSION 3.21)
+project(LucentUI VERSION 0.1.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_VISIBILITY_PRESET hidden)
+set(CMAKE_VISIBILITY_INLINES_HIDDEN ON)
+
+# Build against the OLDEST Qt 6 you want to support: Qt plugins load into the same
+# or a newer Qt 6 minor version, never an older one.
+find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Widgets)
+
+option(LUCENT_BUILD_GALLERY "Build the widget gallery test application" ON)
+
+add_subdirectory(style)
+if(LUCENT_BUILD_GALLERY)
+    add_subdirectory(tools/gallery)
+endif()
+
+# The FreeCAD addon (Python loader, fonts) is installed next to the plugin.
+install(DIRECTORY addon/LucentUI/ DESTINATION "LucentUI"
+    PATTERN "__pycache__" EXCLUDE)
