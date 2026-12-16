@@ -23,7 +23,9 @@ jobs:
         include:
           - os: ubuntu-latest
             tag: linux-x86_64
-          - os: windows-latest
+          # Built with the VS 2019 toolset (14.29): binaries from newer toolsets need an
+          # equally new C++ runtime (msvcp140.dll), which FreeCAD may not ship.
+          - os: windows-2022
             tag: win32-AMD64
           - os: macos-15-intel
             tag: darwin-x86_64
@@ -53,6 +55,8 @@ jobs:
       - name: MSVC
         if: runner.os == 'Windows'
         uses: ilammy/msvc-dev-cmd@v1
+        with:
+          toolset: "14.29"
 
       - name: Configure
         run: |
@@ -75,7 +79,7 @@ jobs:
           export QT_PLUGIN_PATH="$PLUGINS"
           GALLERY=build/tools/gallery/lucent_gallery
           [ -f "$GALLERY.exe" ] && GALLERY="$GALLERY.exe"
-          "$GALLERY" --factory --appearance dark --shot gallery-${{ matrix.tag }}.png
+          timeout 120 "$GALLERY" --factory --appearance dark --shot gallery-${{ matrix.tag }}.png
           test -s gallery-${{ matrix.tag }}.png
 
       - name: Stage addon
