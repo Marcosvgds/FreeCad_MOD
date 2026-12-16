@@ -56,8 +56,13 @@ Marque ✔/✘ e anote o que estranhar:
 **Segurança**
 - [ ] Preferências → Lucent UI → desmarcar "Use the Lucent interface" → OK: o FreeCAD volta
       ao normal.
-- [ ] Desinstalar (Windows: "Aplicativos instalados"; macOS: `sh install.sh --uninstall`) e
-      abrir o FreeCAD: layout padrão, com barras de ferramentas, menus e painéis.
+- [ ] Com o FreeCAD fechado, desinstalar e abrir o FreeCAD: layout padrão, com barras de
+      ferramentas, menus e painéis.
+      - Windows: Configurações → Aplicativos instalados → "Lucent UI for FreeCAD" → Desinstalar.
+      - macOS (no Terminal):
+        ```
+        rm -rf ~/Library/Application\ Support/FreeCAD/Mod/LucentUI ~/Library/Application\ Support/FreeCAD/v*/Mod/LucentUI
+        ```
 
 ## 4. Como me mandar o resultado
 1. Preferências → Lucent UI → **Copy diagnostics** (ou, no console Python do FreeCAD,
