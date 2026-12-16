@@ -234,6 +234,7 @@ def _start():
 
     app = QtWidgets.QApplication.instance()
     app.aboutToQuit.connect(_restore_freecad_params)
+    QtCore.QTimer.singleShot(600, _apply_shell)
     try:
         app.styleHints().colorSchemeChanged.connect(lambda *_: _refresh())
     except AttributeError:  # Qt < 6.5
@@ -241,6 +242,41 @@ def _start():
     for delay in (300, 1500):
         QtCore.QTimer.singleShot(delay, _fix_mdi_background)
     _log("active (Qt {}, plugin dirs: {})".format(QtCore.qVersion(), ", ".join(dirs)))
+
+
+# --- Liquid Glass layout --------------------------------------------------------------------
+
+def _apply_shell():
+    try:
+        import lucent_shell
+
+        if lucent_shell.enabled():
+            lucent_shell.apply()
+    except Exception as exc:
+        import traceback
+
+        _warn("glass layout not applied: {}\n{}".format(exc, traceback.format_exc()))
+
+
+def _refresh_shell():
+    try:
+        import lucent_shell
+
+        if _state["active"] and lucent_shell.enabled():
+            lucent_shell.refresh_theme()
+        else:
+            lucent_shell.restore()
+    except Exception as exc:
+        _warn("glass layout not refreshed: {}".format(exc))
+
+
+def _restore_shell():
+    try:
+        import lucent_shell
+
+        lucent_shell.restore()
+    except Exception as exc:
+        _warn("glass layout not restored: {}".format(exc))
 
 
 # --- icons ---------------------------------------------------------------------------------
@@ -310,7 +346,11 @@ def _apply_icons(dark):
             # and other places follow at the next start.
             _refresh_command_icons(path)
         else:
-            App.Console.PrintMessage("Lucent UI: icon theme updated, restart FreeCAD to see the new icons.\n")
+            # Start-up with a different theme than FreeCAD loaded (first run, or the
+            # appearance changed since): swap command icons once the GUI is up.
+            QtCore, _, _ = _qt()
+            QtCore.QTimer.singleShot(1500, lambda: _refresh_command_icons(path))
+            App.Console.PrintMessage("Lucent UI: icon theme updated; icons in the model tree follow after a restart.\n")
     _log("icon theme: {}".format(path))
 
 
@@ -446,6 +486,7 @@ def set_dark_view(on):
 def disable():
     """Turn the mod off now and on future starts (icons: at the next start)."""
     params().SetBool("Enabled", False)
+    _restore_shell()
     _restore_freecad_params()
     _restore_icon_params()
 
@@ -467,6 +508,7 @@ def _refresh():
     _apply_settings_to_app()
     QtCore, _, _ = _qt()
     QtCore.QTimer.singleShot(250, _fix_mdi_background)
+    QtCore.QTimer.singleShot(450, _refresh_shell)
     dark = resolve_dark()
     try:
         _apply_icons(dark)  # toolbar/menu icons now, the rest at the next start

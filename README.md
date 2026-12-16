@@ -10,6 +10,44 @@ documentos e o comportamento do FreeCAD ficam como estão.
 | ![](docs/screenshots/freecad-light.png) | ![](docs/screenshots/freecad-dark-view.png) |
 | ![](docs/screenshots/gallery-light.png) | ![](docs/screenshots/gallery-dark.png) |
 
+## Layout Liquid Glass
+
+| Claro | Escuro, editando um primitivo |
+|---|---|
+| ![](docs/screenshots/glass-light.png) | ![](docs/screenshots/glass-task-dark.png) |
+
+A vista 3D ocupa a janela inteira e o resto flutua por cima, em vidro fosco. O desfoque
+é real: uma cópia desfocada da vista 3D é pintada atrás dos painéis.
+- **Barra lateral:** seletor de workbench, árvore do modelo e propriedades (os próprios
+  widgets do FreeCAD).
+- **Cápsulas no topo:** as barras de ferramentas do workbench ativo, com as mesmas ações.
+  Quando não cabem, os últimos botões vão para um menu "›".
+- **Botão ☰:** dá acesso a toda a barra de menus, que fica escondida (no macOS continua a
+  barra de menus do sistema).
+- **Barra de visualização embaixo:** enquadrar, vistas padrão, estilo de desenho.
+- **Inspetor à direita:** o painel de tarefas do FreeCAD (diálogos e sugestões) num
+  cartão de vidro.
+- **Chip de status:** mostra as mensagens da barra de status.
+
+**O que o FreeCAD salva não é alterado.** As barras de ferramentas continuam "visíveis"
+para o FreeCAD (só têm tamanho zero), o painel de tarefas fica onde o FreeCAD o coloca,
+e a árvore e as propriedades voltam ao painel "Model" antes de o FreeCAD salvar o layout
+ao fechar. Testado: depois de uma sessão com o vidro e trocas de workbench, o FreeCAD
+sem o mod abre com o layout padrão intacto.
+
+Liga e desliga em Preferências → Lucent UI ("Liquid Glass layout" e "Frosted glass").
+
+Limitações atuais:
+- O inspetor usa a largura do painel sobreposto do FreeCAD (cerca de 500 px), e a alça de
+  redimensionar desse painel fica escondida.
+- No modo vidro não aparecem os controles permanentes da barra de status (estilo de
+  navegação, unidades); eles continuam em Preferências.
+- As abas de documento ficam escondidas: troque de documento pela árvore ou pelo menu
+  Windows.
+- A barra de título continua a do sistema (macOS e Windows: próxima fase).
+- Testado só no Linux, com renderização por software e sem interação real com o mouse.
+  O custo do desfoque numa GPU real ainda não foi medido; dá para desligar.
+
 ## Como funciona
 
 O mod **não altera nenhum arquivo da instalação do FreeCAD**. Ele é uma pasta
@@ -20,6 +58,7 @@ instalada no diretório de dados do usuário (`<UserAppData>/Mod/LucentUI`) com:
 | `style/` (C++/Qt6) | Plugin de estilo Qt (`QStyle`), chamado `Lucent`. Desenha todos os controles: materiais de vidro, cápsulas, cores semânticas, animações. Usa o estilo Fusion do Qt como base para o que não desenha. |
 | `addon/LucentUI/lucent_ui.py` | Carregador. Registra o caminho do plugin no Qt, faz o FreeCAD usar o estilo (parâmetro `MainWindow/QtStyle`) e desliga o stylesheet do tema enquanto o mod está ativo. **Ao sair, devolve os parâmetros originais do usuário.** |
 | `addon/LucentUI/icons/` + `lucent_icons.py` | Tema de ícones duotone (veja "Ícones"). |
+| `addon/LucentUI/lucent_shell.py` | Layout Liquid Glass (veja acima). |
 | `addon/LucentUI/overlay.qss` | Deixa transparentes os painéis que o FreeCAD sobrepõe à vista 3D. |
 | `addon/LucentUI/fonts/` | Fonte Inter (licença OFL), usada no Windows e no Linux. No macOS fica a fonte do sistema. |
 
@@ -124,7 +163,7 @@ lucent_ui.enable()
 ```
 
 Ficam guardadas em `User parameter:BaseApp/Preferences/Mod/LucentUI`
-(`Enabled`, `Appearance`, `Accent`, `UseFont`, `Icons`, `DarkView`). As variáveis de ambiente
+(`Enabled`, `Appearance`, `Accent`, `UseFont`, `Icons`, `DarkView`, `GlassLayout`, `Blur`). As variáveis de ambiente
 `LUCENT_APPEARANCE`, `LUCENT_ACCENT`, `LUCENT_NO_ANIMATIONS=1` e
 `LUCENT_TRANSLUCENT_POPUPS=0|1` têm prioridade.
 
@@ -136,6 +175,7 @@ Ficam guardadas em `User parameter:BaseApp/Preferences/Mod/LucentUI`
       clique, troca de tema ao vivo.
 - [x] Ícones duotone: núcleo, PartDesign, Part e Sketcher (veja abaixo).
 - [ ] Ícones dos demais workbenches; ajustes manuais de ícones convertidos.
+- [x] Layout Liquid Glass (vista 3D em tela cheia, painéis e ferramentas flutuantes).
 - [ ] Barra de título nativa por sistema: macOS (barra transparente e vidro do
       sistema), Windows 11 (Mica/Acrylic e cantos arredondados do DWM), Linux
       (blur no KDE e alternativa sólida nos demais).

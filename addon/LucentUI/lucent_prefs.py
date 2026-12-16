@@ -66,10 +66,12 @@ class LucentPreferencePage:
 
         extras = QtWidgets.QGroupBox(_tr("Details"))
         col = QtWidgets.QVBoxLayout(extras)
+        self.glass = QtWidgets.QCheckBox(_tr("Liquid Glass layout: 3D view fills the window, panels and tools float over it"))
+        self.blur = QtWidgets.QCheckBox(_tr("Frosted glass (blurs the 3D view behind the panels)"))
         self.icons = QtWidgets.QCheckBox(_tr("Lucent icons (applied fully after restarting FreeCAD)"))
         self.dark_view = QtWidgets.QCheckBox(_tr("Dark grey 3D view background with the dark appearance"))
         self.font = QtWidgets.QCheckBox(_tr("Inter font (applied after restarting FreeCAD)"))
-        for w in (self.icons, self.dark_view, self.font):
+        for w in (self.glass, self.blur, self.icons, self.dark_view, self.font):
             col.addWidget(w)
         layout.addWidget(extras)
 
@@ -88,6 +90,8 @@ class LucentPreferencePage:
         self.appearance.setCurrentIndex(next((i for i, a in enumerate(APPEARANCES) if a[1] == mode), 0))
         accent = p.GetString("Accent", "")
         self.accent.setCurrentIndex(next((i for i, a in enumerate(ACCENTS) if a[1] == accent), 0))
+        self.glass.setChecked(p.GetBool("GlassLayout", True))
+        self.blur.setChecked(p.GetBool("Blur", True))
         self.icons.setChecked(p.GetBool("Icons", True))
         self.dark_view.setChecked(p.GetBool("DarkView", True))
         self.font.setChecked(p.GetBool("UseFont", True))
@@ -95,6 +99,8 @@ class LucentPreferencePage:
     def saveSettings(self):
         p = lucent_ui.params()
         p.SetBool("UseFont", self.font.isChecked())
+        p.SetBool("GlassLayout", self.glass.isChecked())
+        p.SetBool("Blur", self.blur.isChecked())
         p.SetBool("Icons", self.icons.isChecked())
         p.SetBool("DarkView", self.dark_view.isChecked())
         p.SetString("Appearance", APPEARANCES[self.appearance.currentIndex()][1])
