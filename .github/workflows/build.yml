@@ -78,8 +78,17 @@ jobs:
           if [ "$RUNNER_OS" = "Windows" ]; then PLUGINS=$(cygpath -w "$PLUGINS"); fi
           export QT_PLUGIN_PATH="$PLUGINS"
           GALLERY=build/tools/gallery/lucent_gallery
-          [ -f "$GALLERY.exe" ] && GALLERY="$GALLERY.exe"
-          timeout 120 "$GALLERY" --factory --appearance dark --shot gallery-${{ matrix.tag }}.png
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            # Qt's DLLs live in the env's Library/bin, which the MSVC setup left off PATH.
+            export PATH="$(cygpath -u "$CONDA_PREFIX")/Library/bin:$PATH"
+            ls "$(cygpath -u "$CONDA_PREFIX")/Library/bin/Qt6Core.dll"
+            # Run with Windows error dialogs suppressed: a missing DLL or entry point then
+            # returns an error code instead of waiting forever on an invisible dialog.
+            python -c "import ctypes,subprocess,sys; ctypes.windll.kernel32.SetErrorMode(0x8003); r=subprocess.call(sys.argv[1:], timeout=120); print('gallery exit code', hex(r & 0xffffffff)); sys.exit(1 if r else 0)" \
+              "$GALLERY.exe" --factory --appearance dark --shot gallery-${{ matrix.tag }}.png
+          else
+            timeout 120 "$GALLERY" --factory --appearance dark --shot gallery-${{ matrix.tag }}.png
+          fi
           test -s gallery-${{ matrix.tag }}.png
 
       - name: Stage addon
