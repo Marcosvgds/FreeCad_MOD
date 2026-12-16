@@ -518,3 +518,85 @@ def _refresh():
         _apply_view_background(dark)
     except Exception as exc:
         _warn("3D view background not updated: {}".format(exc))
+
+
+# --- diagnostics -------------------------------------------------------------------------
+
+def diagnose(copy=True):
+    """Returns (and copies to the clipboard) a short report for bug reports."""
+    lines = []
+
+    def add(key, value):
+        lines.append("{:<22} {}".format(key + ":", value))
+
+    try:
+        QtCore, QtGui, QtWidgets = _qt()
+        app = QtWidgets.QApplication.instance()
+        add("Lucent UI", _addon_version())
+        add("OS", "{} {} ({})".format(platform.system(), platform.release(), platform.machine()))
+        add("Python", sys.version.split()[0])
+        add("FreeCAD", " ".join(App.Version()[:4]))
+        add("Qt (run time)", QtCore.qVersion())
+        try:
+            import PySide6
+            add("PySide", PySide6.__version__)
+        except Exception:
+            add("PySide", "?")
+        add("Qt platform", QtGui.QGuiApplication.platformName())
+        add("Mod folder", _HERE)
+        dirs = plugin_dirs()
+        add("Plugin dirs", ", ".join(dirs) or "NONE for {}-{}".format(sys.platform, platform.machine()))
+        for d in dirs:
+            styles = os.path.join(d, "styles")
+            add("  files", ", ".join(sorted(os.listdir(styles))))
+        add("Style factory keys", ", ".join(QtWidgets.QStyleFactory.keys()))
+        style = app.style()
+        base = style.metaObject().className()
+        add("Application style", "{} ({})".format(base, style.objectName() or "-"))
+        mw = App.ParamGet(MAINWINDOW_PATH)
+        add("QtStyle param", mw.GetString("QtStyle"))
+        add("StyleSheet param", repr(mw.GetString("StyleSheet")))
+        add("Active", _state["active"])
+        p = params()
+        add("Settings", "Enabled={} Appearance={} Accent={!r} Glass={} Blur={} Icons={} DarkView={}".format(
+            p.GetBool("Enabled", True), p.GetString("Appearance", "auto"), p.GetString("Accent", ""),
+            p.GetBool("GlassLayout", True), p.GetBool("Blur", True), p.GetBool("Icons", True),
+            p.GetBool("DarkView", True)))
+        add("Dark resolved", resolve_dark())
+        g = App.ParamGet(ICON_THEME_PATH)
+        path = g.GetString("Path", "")
+        add("Icon theme", "{} enabled={} exists={}".format(path or "-", g.GetBool("Enabled", False),
+                                                         os.path.isdir(path) if path else False))
+        try:
+            import lucent_shell
+            sh = lucent_shell._shell
+            if sh is None:
+                add("Glass layout", "not created")
+            else:
+                gl = sh.backdrop.gl_widget()
+                add("Glass layout", "active={} capsules={} 3D view={} backdrop={}".format(
+                    sh.active, len(sh.capsules), gl is not None, sh.backdrop.image is not None))
+        except Exception as exc:
+            add("Glass layout", "error: {}".format(exc))
+    except Exception as exc:
+        add("diagnose error", exc)
+
+    text = "\n".join(lines)
+    if copy:
+        try:
+            _, _, QtWidgets = _qt()
+            QtWidgets.QApplication.clipboard().setText(text)
+        except Exception:
+            pass
+    App.Console.PrintMessage(text + "\n")
+    return text
+
+
+def _addon_version():
+    try:
+        with open(os.path.join(_HERE, "package.xml"), encoding="utf-8") as f:
+            import re
+            m = re.search(r"<version>([^<]+)</version>", f.read())
+            return m.group(1) if m else "?"
+    except OSError:
+        return "?"

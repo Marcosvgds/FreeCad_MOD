@@ -75,6 +75,14 @@ class LucentPreferencePage:
             col.addWidget(w)
         layout.addWidget(extras)
 
+        diag = QtWidgets.QHBoxLayout()
+        self.diag_button = QtWidgets.QPushButton(_tr("Copy diagnostics"))
+        self.diag_button.setToolTip(_tr("Copies a short technical report to the clipboard, to paste in a bug report."))
+        self.diag_button.clicked.connect(self.copy_diagnostics)
+        diag.addWidget(self.diag_button)
+        diag.addStretch(1)
+        layout.addLayout(diag)
+
         note = QtWidgets.QLabel(_tr(
             "Lucent UI only changes how FreeCAD looks. Turning it off, or deleting its folder, "
             "brings back your previous theme, icons and 3D view background."))
@@ -82,6 +90,10 @@ class LucentPreferencePage:
         note.setEnabled(False)
         layout.addWidget(note)
         layout.addStretch(1)
+
+    def copy_diagnostics(self):
+        lucent_ui.diagnose(copy=True)
+        self.diag_button.setText(_tr("Copied to the clipboard"))
 
     def loadSettings(self):
         p = lucent_ui.params()

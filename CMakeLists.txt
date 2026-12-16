@@ -16,6 +16,13 @@ endif()
 
 find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Widgets)
 
+# The style draws with QPainter only and never calls OpenGL. Qt Gui still lists OpenGL
+# in its link interface; drop it: on macOS, Qt 6.5 asks for the AGL framework, which
+# current SDKs no longer ship, and on Linux it adds needless libGL dependencies.
+if(NOT WIN32 AND TARGET WrapOpenGL::WrapOpenGL)
+    set_property(TARGET WrapOpenGL::WrapOpenGL PROPERTY INTERFACE_LINK_LIBRARIES "")
+endif()
+
 option(LUCENT_BUILD_GALLERY "Build the widget gallery test application" ON)
 
 add_subdirectory(style)
