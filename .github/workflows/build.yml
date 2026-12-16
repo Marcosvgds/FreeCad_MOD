@@ -69,7 +69,10 @@ jobs:
         timeout-minutes: 3
         run: |
           export QT_QPA_PLATFORM=offscreen
-          export QT_PLUGIN_PATH="$PWD/build/plugins"
+          PLUGINS="$PWD/build/plugins"
+          # Qt on Windows needs a native path, not bash's /d/a/... form
+          if [ "$RUNNER_OS" = "Windows" ]; then PLUGINS=$(cygpath -w "$PLUGINS"); fi
+          export QT_PLUGIN_PATH="$PLUGINS"
           GALLERY=build/tools/gallery/lucent_gallery
           [ -f "$GALLERY.exe" ] && GALLERY="$GALLERY.exe"
           "$GALLERY" --factory --appearance dark --shot gallery-${{ matrix.tag }}.png
