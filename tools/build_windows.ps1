@@ -22,7 +22,13 @@ $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.
 if (-not $vs) { throw "Visual Studio found, but without the C++ tools (Desktop development with C++)." }
 $vcvars = Join-Path $vs "VC\Auxiliary\Build\vcvars64.bat"
 Write-Host "==> using MSVC from $vs"
-cmd /c "`"$vcvars`" >nul && set" | ForEach-Object {
+# Prefer the VS 2019 toolset (14.29): newer toolsets produce binaries that need an equally
+# new C++ runtime, which FreeCAD may not ship. Install it in the Visual Studio Installer
+# ("MSVC v142 - VS 2019 C++ x64/x86 build tools") if missing.
+$toolsetArg = ""
+if (Test-Path (Join-Path $vs "VC\Tools\MSVC\14.29*")) { $toolsetArg = "-vcvars_ver=14.29" }
+else { Write-Warning "MSVC v142 (14.29) toolset not found; using the default one. The plugin may then need the latest Visual C++ runtime." }
+cmd /c "`"$vcvars`" $toolsetArg >nul && set" | ForEach-Object {
     if ($_ -match "^(.*?)=(.*)$") { Set-Item -Path "env:$($matches[1])" -Value $matches[2] }
 }
 
