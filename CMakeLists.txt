@@ -9,6 +9,11 @@ set(CMAKE_VISIBILITY_INLINES_HIDDEN ON)
 
 # Build against the OLDEST Qt 6 you want to support: Qt plugins load into the same
 # or a newer Qt 6 minor version, never an older one.
+if(MSVC)
+    # Qt 6.5 headers vs. recent MSVC: see style/src/msvc_stdext_compat.h
+    add_compile_options("/FI${CMAKE_CURRENT_SOURCE_DIR}/style/src/msvc_stdext_compat.h")
+endif()
+
 find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Widgets)
 
 option(LUCENT_BUILD_GALLERY "Build the widget gallery test application" ON)

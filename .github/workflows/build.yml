@@ -46,6 +46,7 @@ jobs:
             ninja
             python=3.11
             ${{ runner.os != 'Windows' && 'cxx-compiler' || '' }}
+            ${{ runner.os == 'Linux' && 'libgl-devel libopengl-devel libglx-devel libegl-devel' || '' }}
           cache-environment: true
 
       - name: MSVC
@@ -55,7 +56,10 @@ jobs:
       - name: Configure
         run: |
           if [ "$RUNNER_OS" = "Windows" ]; then PREFIX="$CONDA_PREFIX/Library"; else PREFIX="$CONDA_PREFIX"; fi
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$PREFIX"
+          EXTRA=""
+          # conda-forge's macOS Qt is cross-compiled; its host tools are in the same prefix
+          if [ "$RUNNER_OS" = "macOS" ]; then EXTRA="-DQT_HOST_PATH=$CONDA_PREFIX"; fi
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$PREFIX" $EXTRA
 
       - name: Build
         run: cmake --build build
