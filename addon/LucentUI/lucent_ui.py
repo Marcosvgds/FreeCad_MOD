@@ -55,7 +55,7 @@ STYLE_KEY = "Lucent"
 MIN_QT = (6, 4)
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
-_state = {"active": False, "prev": None, "startup_icons": None}
+_state = {"active": False, "prev": None, "startup_icons": None, "icon_search": None}
 
 
 def _log(msg):
@@ -329,6 +329,7 @@ def _apply_icons(dark):
     path = lucent_icons.build_theme(src, _cache_root(), dark, accent if accent.startswith("#") else None,
                                     keep=(_state["startup_icons"],))
     _state["icons"] = path
+    _set_icon_search_path(path)
 
     if not params().GetBool("IconBackupDone", False):
         params().SetBool("PrevIconEnabled", group.GetBool("Enabled", False))
@@ -383,7 +384,29 @@ def _refresh_command_icons(theme_dir):
     _log("refreshed {} command icons".format(count))
 
 
+def _set_icon_search_path(path):
+    """Puts ``path`` first in Qt's "icons:" search path, for this session only.
+
+    FreeCAD releases without the external icon theme (1.0, 1.1) look icons up by name in
+    this search path, so this is what makes the theme work there; newer releases read
+    ``Bitmaps/ExternalTheme`` first and are not affected. Nothing is saved: the order is
+    gone when FreeCAD closes. ``path`` None removes the entry.
+    """
+    QtCore, _, _ = _qt()
+    old = _state.get("icon_search")
+    paths = [p for p in QtCore.QDir.searchPaths("icons")
+             if not old or os.path.normpath(p) != os.path.normpath(old)]
+    if path:
+        paths.insert(0, path)
+    QtCore.QDir.setSearchPaths("icons", paths)
+    _state["icon_search"] = path
+
+
 def _restore_icon_params():
+    try:
+        _set_icon_search_path(None)
+    except Exception as exc:
+        _warn("icon search path not restored: {}".format(exc))
     if not params().GetBool("IconBackupDone", False):
         return
     group = App.ParamGet(ICON_THEME_PATH)

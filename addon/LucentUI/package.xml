@@ -9,9 +9,12 @@
   <url type="repository" branch="main">https://github.com/marcosvgds/FreeCad_MOD</url>
   <freecadmin>1.0.0</freecadmin>
   <content>
-    <other>
+    <!-- Declared as a workbench (although it adds none) because FreeCAD 1.0/1.1 only run
+         InitGui.py for "workbench" content when a package.xml is present; "other" content
+         is silently skipped there. Newer FreeCAD also falls back to InitGui.py. -->
+    <workbench>
       <name>Lucent UI</name>
       <subdirectory>./</subdirectory>
-    </other>
+    </workbench>
   </content>
 </package>

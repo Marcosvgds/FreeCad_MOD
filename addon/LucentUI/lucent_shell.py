@@ -708,7 +708,9 @@ class Shell(QtCore.QObject):
                 continue
             docks = [d for d in t.findChildren(QtWidgets.QDockWidget) if d.isVisible()]
             if t is task_tab:
-                for bar in t.findChildren(QtWidgets.QWidget, options=QtCore.Qt.FindDirectChildrenOnly):
+                # The title bar sits on the overlay panel (newer FreeCAD) or on the
+                # "Tasks" dock inside it (FreeCAD 1.1): ghost it at either level.
+                for bar in t.findChildren(QtWidgets.QWidget):
                     if bar.metaObject().className() == "Gui::OverlayTitleBar":
                         self.ghost.add(bar)
             elif not any(d is not self.model_dock for d in docks):
