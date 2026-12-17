@@ -160,3 +160,30 @@ jobs:
         with:
           name: installer-macos
           path: installers/*.pkg
+
+  # Pushing a tag such as v0.1.0 publishes a GitHub Release with the installers and the
+  # addon zip; the notes come from docs/releases/<tag>.md.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [package, macos-installer]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p assets
+          find artifacts -type f \( -name '*.exe' -o -name '*.pkg' -o -name '*.run' -o -name 'LucentUI.zip' \) \
+            -exec cp {} assets/ \;
+          ls -l assets
+          test "$(ls assets | wc -l)" -eq 4
+          NOTES="docs/releases/${GITHUB_REF_NAME}.md"
+          [ -f "$NOTES" ] || NOTES=/dev/null
+          gh release create "$GITHUB_REF_NAME" assets/* --repo "$GITHUB_REPOSITORY" \
+            --title "Lucent UI ${GITHUB_REF_NAME#v}" --notes-file "$NOTES" --verify-tag

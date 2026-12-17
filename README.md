@@ -5,10 +5,16 @@ barras de rolagem, árvore, painéis) por um visual de "vidro" inspirado no
 *Human Interface Guidelines* da Apple. **Só a interface muda.** A vista 3D, os
 documentos e o comportamento do FreeCAD ficam como estão.
 
+**Versão 0.1.0, primeira versão pública.** Testada no FreeCAD 1.1.3 no Linux. Windows e
+macOS: compilada e testada automaticamente no CI, mas ainda sem teste com o FreeCAD
+real (veja [Situação dos testes](#instalar)).
+
 | Claro | Escuro |
 |---|---|
-| ![](docs/screenshots/freecad-light.png) | ![](docs/screenshots/freecad-dark-view.png) |
-| ![](docs/screenshots/gallery-light.png) | ![](docs/screenshots/gallery-dark.png) |
+| ![](docs/screenshots/freecad11-1-claro.png) | ![](docs/screenshots/freecad11-4-escuro-dialogo.png) |
+| ![](docs/screenshots/freecad11-2-claro-dialogo.png) | ![](docs/screenshots/freecad11-6-escuro-part.png) |
+
+Capturas do FreeCAD 1.1.3 com o mod instalado pelo instalador Linux.
 
 ## Layout Liquid Glass
 
@@ -80,7 +86,8 @@ testados**.
 
 ## Instalar
 
-Um instalador por sistema, sem precisar de administrador. Ele copia o mod para a pasta
+Baixe o instalador do seu sistema em
+[Releases](https://github.com/Marcosvgds/FreeCad_MOD/releases). Um instalador por sistema, sem precisar de administrador. Ele copia o mod para a pasta
 `Mod` de cada diretório de dados do FreeCAD encontrado, inclusive os por versão
 (`v1-1`, `v26-3`…). Abra o FreeCAD pelo menos uma vez antes de instalar, para esses
 diretórios existirem.
@@ -88,17 +95,22 @@ diretórios existirem.
 | Sistema | Arquivo | Desinstalar |
 |---|---|---|
 | Windows | `LucentUI-<versão>-windows-setup.exe` (NSIS; em `%APPDATA%\FreeCAD`) | "Aplicativos instalados" do Windows, ou `%APPDATA%\FreeCAD\LucentUI-uninstall.exe` |
-| macOS | `LucentUI-<versão>-macos.pkg` (em `~/Library/Application Support/FreeCAD`) | `sh install.sh --uninstall` |
+| macOS | `LucentUI-<versão>-macos.pkg` (em `~/Library/Application Support/FreeCAD`) | No Terminal: `rm -rf ~/Library/Application\ Support/FreeCAD/Mod/LucentUI ~/Library/Application\ Support/FreeCAD/v*/Mod/LucentUI` |
 | Linux | `LucentUI-<versão>-linux-x86_64.run` (também Flatpak, Snap e `~/.FreeCAD`) | `sh LucentUI-…run -- --uninstall` |
 
-Depois de instalar, abra o FreeCAD. Os ícones novos aparecem a partir da segunda
-abertura. Ao desinstalar, o tema do FreeCAD volta na próxima abertura.
+Depois de instalar, abra o FreeCAD. Ao desinstalar, o tema do FreeCAD volta na próxima
+abertura. Os instaladores não são assinados: o SmartScreen (Windows) e o Gatekeeper
+(macOS) avisam na primeira execução; o [roteiro de teste](docs/TESTING.md) explica como
+liberar.
 
-Situação dos testes: o instalador Linux foi testado de ponta a ponta (sem dados do
-FreeCAD, instalação, uso e desinstalação). O `.exe` foi gerado e validado como
-executável, mas **não foi executado no Windows**. O `.pkg` é gerado só no CI (precisa
-de macOS) e **não foi testado**. As pastas de dados do FreeCAD no Windows e no macOS
-seguem a documentação e o comportamento do FreeCAD no Linux; confirmar nos testes.
+Situação dos testes:
+- **Linux, FreeCAD 1.1.3** (conda-forge, Qt 6.11): instalador `.run` testado de ponta a
+  ponta (instalação, estilo, layout, ícones, diálogos, temas claro e escuro, restauração
+  das configurações ao fechar). Também testado numa versão de desenvolvimento (26.3).
+- **Windows e macOS**: o plugin é compilado e carregado por um teste automático no CI
+  (Windows x64, macOS Intel e Apple Silicon), e os instaladores são gerados, mas
+  **ainda não foram executados com o FreeCAD real**.
+- **FreeCAD 1.0**: não testado.
 
 Os instaladores são gerados por `installer/build_installers.sh` a partir do addon montado.
 
@@ -183,7 +195,10 @@ Ficam guardadas em `User parameter:BaseApp/Preferences/Mod/LucentUI`
       com borda serrilhada). No X11 também usam máscara.
 - [x] Página de preferências dentro do FreeCAD.
 - [x] Instaladores: `.exe` (Windows), `.pkg` (macOS), `.run` (Linux), gerados no CI.
-- [ ] Testes em Windows e macOS.
+- [x] Teste completo no Linux com FreeCAD 1.1.3.
+- [ ] Testes em Windows e macOS com o FreeCAD real.
+- [ ] Ícones consistentes ao trocar claro/escuro com o FreeCAD aberto (hoje alguns
+      ícones só se acertam depois de reabrir).
 
 ### Ícones
 
